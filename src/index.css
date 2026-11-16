@@ -70,14 +70,20 @@
   }
 }
 
-/* Hide auto-injected Netlify floating badge outside #root */
-body > :not(#root) a[href*="netlify.com"],
-body > a[href*="netlify.com"],
-body > div:not(#root):has(a[href*="netlify.com"]),
-[id*="netlify" i][style*="position: fixed"],
-[class*="netlify" i][style*="position: fixed"] {
+/* Hide auto-injected Netlify floating badge, iframes, and shadow hosts outside #root */
+iframe[src*="netlify" i],
+[id*="netlify" i],
+[class*="netlify" i],
+html > :not(head):not(body),
+body > :not(#root) a[href*="netlify.com" i],
+body > a[href*="netlify.com" i],
+body > div:not(#root):has(a[href*="netlify.com" i]),
+body > div:not(#root):has(iframe[src*="netlify" i]),
+body > :not(#root)[style*="position: fixed"][style*="bottom"] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
   pointer-events: none !important;
 }
