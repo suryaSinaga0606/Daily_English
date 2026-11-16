@@ -69,3 +69,15 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Hide auto-injected Netlify floating badge outside #root */
+body > :not(#root) a[href*="netlify.com"],
+body > a[href*="netlify.com"],
+body > div:not(#root):has(a[href*="netlify.com"]),
+[id*="netlify" i][style*="position: fixed"],
+[class*="netlify" i][style*="position: fixed"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
