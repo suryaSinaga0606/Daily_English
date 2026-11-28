@@ -6,11 +6,17 @@ import AppLayout from './components/layout/AppLayout';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LearningPathPage = lazy(() => import('./pages/LearningPathPage'));
+const GuidedStepPage = lazy(() => import('./pages/GuidedStepPage'));
 const GrammarPage = lazy(() => import('./pages/GrammarPage'));
+const GrammarDetailPage = lazy(() => import('./pages/GrammarDetailPage'));
 const TensesPage = lazy(() => import('./pages/TensesPage'));
+const TenseDetailPage = lazy(() => import('./pages/TenseDetailPage'));
 const VocabularyPage = lazy(() => import('./pages/VocabularyPage'));
+const VocabularyFlashcardsPage = lazy(() => import('./pages/VocabularyFlashcardsPage'));
 const ConversationPage = lazy(() => import('./pages/ConversationPage'));
+const ConversationDetailPage = lazy(() => import('./pages/ConversationDetailPage'));
 const PracticePage = lazy(() => import('./pages/PracticePage'));
+const PracticeArenaPage = lazy(() => import('./pages/PracticeArenaPage'));
 const ProgressPage = lazy(() => import('./pages/ProgressPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
@@ -33,11 +39,17 @@ export default function App() {
               <Route element={<AppLayout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/learning-path" element={<LearningPathPage />} />
+                <Route path="/learning-path/step/:stepId" element={<GuidedStepPage />} />
                 <Route path="/grammar" element={<GrammarPage />} />
+                <Route path="/grammar/:topicId" element={<GrammarDetailPage />} />
                 <Route path="/tenses" element={<TensesPage />} />
+                <Route path="/tenses/:tenseId" element={<TenseDetailPage />} />
                 <Route path="/vocabulary" element={<VocabularyPage />} />
+                <Route path="/vocabulary/flashcards" element={<VocabularyFlashcardsPage />} />
                 <Route path="/conversation" element={<ConversationPage />} />
+                <Route path="/conversation/:conversationId" element={<ConversationDetailPage />} />
                 <Route path="/practice" element={<PracticePage />} />
+                <Route path="/practice/:modeId" element={<PracticeArenaPage />} />
                 <Route path="/progress" element={<ProgressPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,4 +1,5 @@
-import React, { useState, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   PlayCircle,
@@ -18,10 +19,6 @@ import LevelModuleCard from '../components/cards/LevelModuleCard';
 import { LEARNING_PATH_ROADMAP } from '../data/learningPath';
 import { GUIDED_PHASES, GUIDED_STEPS } from '../data/beginnerTrack';
 import { useLearningProgress } from '../hooks/useLearningProgress';
-
-const GuidedLessonModal = lazy(() =>
-  import('../components/learning/GuidedLessonModal')
-);
 
 const LEVEL_FILTER_OPTIONS = [
   { id: 'All', label: 'Semua Tahap (A1–C2)' },
@@ -43,9 +40,9 @@ const MODULE_CURRICULUM_MAP = {
 };
 
 export default function LearningPathPage() {
+  const navigate = useNavigate();
   const [pathView, setPathView] = useState('guided'); // 'guided' | 'roadmap'
   const [selectedLevel, setSelectedLevel] = useState('All');
-  const [guidedModalStep, setGuidedModalStep] = useState(null);
 
   const {
     state,
@@ -120,11 +117,10 @@ export default function LearningPathPage() {
             <button
               type="button"
               onClick={() => setPathView('guided')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                pathView === 'guided'
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${pathView === 'guided'
                   ? 'bg-[#0F172A] text-white'
                   : 'text-[#475569] hover:text-[#0F172A]'
-              }`}
+                }`}
             >
               <Compass className="w-3.5 h-3.5" />
               <span>Jalur Pemula (25 Langkah)</span>
@@ -132,11 +128,10 @@ export default function LearningPathPage() {
             <button
               type="button"
               onClick={() => setPathView('roadmap')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                pathView === 'roadmap'
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${pathView === 'roadmap'
                   ? 'bg-[#0F172A] text-white'
                   : 'text-[#475569] hover:text-[#0F172A]'
-              }`}
+                }`}
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Roadmap A1–C2</span>
@@ -171,7 +166,7 @@ export default function LearningPathPage() {
             size="sm"
             icon={ArrowRight}
             className="shrink-0"
-            onClick={() => setGuidedModalStep(guidedTrack.nextGuidedStep.stepCode)}
+            onClick={() => navigate(`/learning-path/step/${guidedTrack.nextGuidedStep.stepCode}`)}
           >
             Buka Langkah {guidedTrack.nextGuidedStep.stepCode}
           </Button>
@@ -257,12 +252,11 @@ export default function LearningPathPage() {
                       <button
                         key={step.stepCode}
                         type="button"
-                        onClick={() => setGuidedModalStep(step.stepCode)}
-                        className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between cursor-pointer hover:border-[#4F46E5] ${
-                          isCheckpoint
+                        onClick={() => navigate(`/learning-path/step/${step.stepCode}`)}
+                        className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between cursor-pointer hover:border-[#4F46E5] ${isCheckpoint
                             ? 'bg-[#FAF9F5] border-[#4F46E5]/30'
                             : 'bg-white border-[#E2E8F0]'
-                        }`}
+                          }`}
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-3">
@@ -327,8 +321,8 @@ export default function LearningPathPage() {
                 tier.levelName === 'Beginner'
                   ? 'emerald'
                   : tier.levelName === 'Intermediate'
-                  ? 'indigo'
-                  : 'amber';
+                    ? 'indigo'
+                    : 'amber';
 
               return (
                 <section
@@ -381,10 +375,10 @@ export default function LearningPathPage() {
                                 const type = meta.nextLessonId.startsWith('basic-')
                                   ? 'basic'
                                   : meta.nextLessonId.startsWith('conv-')
-                                  ? 'conversation'
-                                  : meta.nextLessonId.startsWith('gram-')
-                                  ? 'grammar'
-                                  : 'tense';
+                                    ? 'conversation'
+                                    : meta.nextLessonId.startsWith('gram-')
+                                      ? 'grammar'
+                                      : 'tense';
                                 completeLesson(meta.nextLessonId, type);
                               }
                             }}
@@ -406,16 +400,6 @@ export default function LearningPathPage() {
         </>
       )}
 
-      {/* Guided Lesson Stepper Modal */}
-      {guidedModalStep && (
-        <Suspense fallback={null}>
-          <GuidedLessonModal
-            isOpen={Boolean(guidedModalStep)}
-            onClose={() => setGuidedModalStep(null)}
-            initialStepCode={guidedModalStep}
-          />
-        </Suspense>
-      )}
 
       <div className="mt-8 p-4 rounded-2xl bg-white border border-[#E2E8F0] flex items-center gap-2 text-xs text-[#475569]">
         <Sparkles className="w-4 h-4 text-[#4F46E5] shrink-0" />

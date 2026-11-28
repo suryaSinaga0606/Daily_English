@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { LayoutGrid, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import SearchInput from '../components/common/SearchInput';
 import FilterBar from '../components/common/FilterBar';
@@ -7,7 +7,6 @@ import EmptyState from '../components/common/EmptyState';
 import Button from '../components/common/Button';
 import AudioControlBar from '../components/common/AudioControlBar';
 import VocabularyCard from '../components/cards/VocabularyCard';
-import FlashcardDeck from '../components/learning/FlashcardDeck';
 import { VOCABULARY_CATEGORIES } from '../utils/constants';
 import { VOCABULARY_BANK } from '../data/vocabulary';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
@@ -17,7 +16,6 @@ const CEFR_FILTER_OPTIONS = ['All CEFR', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const PAGE_SIZE = 24;
 
 export default function VocabularyPage() {
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'flashcard'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
   const [selectedCefr, setSelectedCefr] = useState('All CEFR');
@@ -113,7 +111,7 @@ export default function VocabularyPage() {
         title="CEFR Vocabulary"
         editorialAccent="Bank"
         badge={`${masteredVocabIds.length} / ${VOCABULARY_BANK.length} Mastered`}
-        description="Kuasai 306 kosakata esensial lengkap dengan transkripsi fonetik IPA, arti Bahasa Indonesia, contoh kalimat, audio US/UK, mode flashcard, serta penyimpanan Bookmark dan Mastered permanen."
+        description="Kuasai 306 kosakata esensial lengkap dengan transkripsi fonetik IPA, arti Bahasa Indonesia, contoh kalimat, audio US/UK, mode flashcard layar penuh, serta penyimpanan Bookmark dan Mastered permanen."
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             <AudioControlBar
@@ -125,32 +123,15 @@ export default function VocabularyPage() {
               audioStatusMessage={audioStatusMessage}
             />
 
-            <div className="inline-flex p-1 rounded-xl bg-white border border-[#E2E8F0] shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-[#0F172A] text-white'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Grid</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('flashcard')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'flashcard'
-                    ? 'bg-[#0F172A] text-white'
-                    : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Flashcards</span>
-              </button>
-            </div>
+            <Button
+              to="/vocabulary/flashcards"
+              variant="primary"
+              size="sm"
+              icon={Layers}
+              iconPosition="left"
+            >
+              Buka Flashcard Arena
+            </Button>
           </div>
         }
       />
@@ -158,24 +139,37 @@ export default function VocabularyPage() {
       {/* Search & Filters */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 mb-8 space-y-5 shadow-2xs">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-6">
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
-              Cari Kosakata ({VOCABULARY_BANK.length} Entri)
+              Cari Kata, Arti, atau Contoh Kalimat
             </label>
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Cari kata Inggris, arti Indonesia, atau contoh kalimat..."
+              placeholder="Cari kata (mis. achieve, serendipity, resilient)..."
             />
           </div>
 
-          <div className="lg:col-span-7">
-            <FilterBar
-              label="Filter Status Penguasaan"
-              options={statusTabs}
-              activeValue={statusFilter}
-              onSelect={setStatusFilter}
-            />
+          <div className="lg:col-span-6">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#475569] mb-2">
+              Status Pembelajaran
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {statusTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    statusFilter === tab.id
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-[#FAF9F5] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {tab.label} ({tab.count})
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -201,16 +195,6 @@ export default function VocabularyPage() {
           title="Tidak ada kosakata yang cocok"
           description="Coba atur ulang filter CEFR, kategori, status, atau kata kunci pencarian Anda."
           onReset={handleReset}
-        />
-      ) : viewMode === 'flashcard' ? (
-        <FlashcardDeck
-          items={filteredItems}
-          bookmarkedIds={bookmarkedVocabIds}
-          masteredIds={masteredVocabIds}
-          onToggleBookmark={toggleBookmarkVocab}
-          onToggleMastered={toggleMasteredVocab}
-          onSpeak={speak}
-          speakingText={speakingText}
         />
       ) : (
         <>

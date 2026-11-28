@@ -14,6 +14,8 @@ import {
   Square,
   MessageSquareHeart,
   Terminal,
+  Layers,
+  HelpCircle,
 } from 'lucide-react';
 import Modal from '../common/Modal';
 import Badge from '../common/Badge';
@@ -35,6 +37,7 @@ export default function GuidedLessonModal({
   initialStepCode = '1.1',
 }) {
   const [stepIndex, setStepIndex] = useState(0);
+  const [unitStage, setUnitStage] = useState(1); // 1 = Konsep & Rumus, 2 = Contoh & Audio, 3 = Kuis Arena
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [checkedQuestions, setCheckedQuestions] = useState({});
   const [checkpointResult, setCheckpointResult] = useState(null);
@@ -75,6 +78,7 @@ export default function GuidedLessonModal({
     setSelectedAnswers({});
     setCheckedQuestions({});
     setCheckpointResult(null);
+    setUnitStage(1);
     stop();
 
     const current = GUIDED_STEPS[stepIndex];
@@ -123,7 +127,6 @@ export default function GuidedLessonModal({
   };
 
   const handleCompleteUnit = (advanceAfter = false) => {
-    // Compute quiz score from primary lesson if checked
     const primaryLesson = linkedLessons[0];
     const unitQuiz = primaryLesson?.quiz || primaryLesson?.comprehensionQuiz || [];
     const totalQ = unitQuiz.length;
@@ -193,12 +196,12 @@ export default function GuidedLessonModal({
       maxWidth="max-w-3xl"
       badge={
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="indigo" mono>
+          <Badge tone="indigo" mono size="xs">
             Step {stepIndex + 1} / {GUIDED_STEPS.length}
           </Badge>
-          {isUnitMastered && <Badge tone="emerald">Mastered</Badge>}
-          {!isUnitMastered && isUnitCompleted && <Badge tone="emerald">Completed</Badge>}
-          {checkpointMeta?.mastered && <Badge tone="emerald">Checkpoint Mastered</Badge>}
+          {isUnitMastered && <Badge tone="emerald" size="xs">Mastered</Badge>}
+          {!isUnitMastered && isUnitCompleted && <Badge tone="emerald" size="xs">Completed</Badge>}
+          {checkpointMeta?.mastered && <Badge tone="emerald" size="xs">Checkpoint Mastered</Badge>}
         </div>
       }
     >
@@ -207,7 +210,7 @@ export default function GuidedLessonModal({
         <div className="flex items-start gap-2 text-xs text-[#065F46]">
           <Target className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
           <span>
-            <strong>Target Langkah Ini:</strong> {step.learningOutcome}
+            <strong>Target Langkah:</strong> {step.learningOutcome}
           </span>
         </div>
         <AudioControlBar
@@ -222,350 +225,378 @@ export default function GuidedLessonModal({
       </div>
 
       {/* =================================================================== */}
-      {/* TYPE 1: LEARNING UNIT CONTENT */}
+      {/* TYPE 1: LEARNING UNIT CONTENT WITH 3-STAGE MICRO-STEPS */}
       {/* =================================================================== */}
       {step.type === 'unit' && (
         <div className="space-y-5">
-          {/* Polite Primer if available (e.g. Ordering Coffee) */}
-          {step.politePrimer && step.politePrimer.length > 0 && (
-            <div className="p-4 rounded-2xl bg-[#4F46E5]/8 border border-[#4F46E5]/25 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
-                <MessageSquareHeart className="w-4 h-4" />
-                <span>Ungkapan Sopan Kunci (Pelajari Sebelum Dialog)</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {step.politePrimer.map((p, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-white border border-[#E2E8F0] text-xs space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <strong className="font-mono text-[#0F172A]">“{p.phrase}”</strong>
-                      <button
-                        type="button"
-                        onClick={() => repeat(p.phrase)}
-                        aria-label={`Putar ulang ${p.phrase}`}
-                        className="p-1 rounded-md text-[#4F46E5] hover:bg-[#FAF9F5] cursor-pointer"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <p className="text-[#475569]">{p.meaning}</p>
+          {/* 3-Stage Micro-Step Navigation Pills */}
+          <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#F1F5F9] border border-[#E2E8F0]">
+            {[
+              { num: 1, label: '1. Konsep & Rumus' },
+              { num: 2, label: '2. Contoh & Audio' },
+              { num: 3, label: '3. Kuis Arena' },
+            ].map((tab) => (
+              <button
+                key={tab.num}
+                type="button"
+                onClick={() => setUnitStage(tab.num)}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all text-center cursor-pointer ${
+                  unitStage === tab.num
+                    ? 'bg-white text-[#0F172A] shadow-xs'
+                    : 'text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* STAGE 1: KONSEP & RUMUS */}
+          {unitStage === 1 && (
+            <div className="space-y-4">
+              {/* Polite Primer if available */}
+              {step.politePrimer && step.politePrimer.length > 0 && (
+                <div className="p-4 rounded-2xl bg-[#4F46E5]/8 border border-[#4F46E5]/25 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
+                    <MessageSquareHeart className="w-4 h-4" />
+                    <span>Ungkapan Sopan Kunci</span>
                   </div>
-                ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {step.politePrimer.map((p, idx) => (
+                      <div key={idx} className="p-3 rounded-xl bg-white border border-[#E2E8F0] text-xs space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <strong className="font-mono text-[#0F172A]">“{p.phrase}”</strong>
+                          <button
+                            type="button"
+                            onClick={() => repeat(p.phrase)}
+                            aria-label={`Putar ulang ${p.phrase}`}
+                            className="p-1 rounded-md text-[#4F46E5] hover:bg-[#FAF9F5] cursor-pointer"
+                          >
+                            <Volume2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <p className="text-[#475569]">{p.meaning}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Explanations & Formulas from linked lessons */}
+              {linkedLessons.map((lesson) => (
+                <div key={lesson.id} className="p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
+                      <BookOpen className="w-4 h-4" />
+                      <span>{lesson.title || lesson.name}</span>
+                    </div>
+                    {lesson.cefr && (
+                      <Badge tone="slate" mono size="xs">
+                        CEFR {lesson.cefr}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-[#0F172A] leading-relaxed">
+                    {lesson.explanation || lesson.summary}
+                  </p>
+
+                  {(lesson.formula || lesson.formulas?.affirmative) && (
+                    <div className="p-3.5 rounded-xl bg-[#0F172A] text-[#FAF9F5] font-mono text-xs flex items-start gap-2">
+                      <Terminal className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">
+                        {lesson.formula ||
+                          `(+) ${lesson.formulas.affirmative}  |  (-) ${lesson.formulas.negative}  |  (?) ${lesson.formulas.interrogative}`}
+                      </span>
+                    </div>
+                  )}
+
+                  {lesson.commonMistakes?.[0] && (
+                    <div className="p-3.5 rounded-xl bg-[#F43F5E]/5 border border-[#F43F5E]/20 text-xs space-y-1">
+                      <span className="font-bold text-[#BE123C] inline-flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        Hindari Kesalahan Ini:
+                      </span>
+                      <p className="text-[#475569]">
+                        ✕ {lesson.commonMistakes[0].wrong} →{' '}
+                        <strong className="text-[#047857]">✓ {lesson.commonMistakes[0].right}</strong>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  variant="primary"
+                  icon={ArrowRight}
+                  iconPosition="right"
+                  onClick={() => setUnitStage(2)}
+                >
+                  Lanjut ke Contoh & Audio
+                </Button>
               </div>
             </div>
           )}
 
-          {/* Main Curriculum Units */}
-          {linkedLessons.map((lesson) => {
-            const isDialogue = Array.isArray(lesson.dialogue);
-            const seqKey = `guided-seq-${lesson.id}`;
-            const isPlayingAll = speakingText === seqKey;
+          {/* STAGE 2: CONTOH & AUDIO */}
+          {unitStage === 2 && (
+            <div className="space-y-4">
+              {linkedLessons.map((lesson) => {
+                const isDialogue = Array.isArray(lesson.dialogue);
+                const seqKey = `guided-seq-${lesson.id}`;
+                const isPlayingAll = speakingText === seqKey;
 
-            return (
-              <div key={lesson.id} className="p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
-                    <BookOpen className="w-4 h-4" />
-                    <span>{lesson.title || lesson.name}</span>
-                  </div>
-                  {lesson.cefr && (
-                    <Badge tone="slate" mono size="xs">
-                      CEFR {lesson.cefr}
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Explanation */}
-                <p className="text-sm text-[#0F172A] leading-relaxed">
-                  {lesson.explanation || lesson.summary}
-                </p>
-
-                {/* Formula */}
-                {(lesson.formula || lesson.formulas?.affirmative) && (
-                  <div className="p-3.5 rounded-xl bg-[#0F172A] text-[#FAF9F5] font-mono text-xs flex items-start gap-2">
-                    <Terminal className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
-                    <span>
-                      {lesson.formula ||
-                        `(+) ${lesson.formulas.affirmative}  |  (-) ${lesson.formulas.negative}  |  (?) ${lesson.formulas.interrogative}`}
-                    </span>
-                  </div>
-                )}
-
-                {/* Examples for Basic/Grammar/Tenses */}
-                {!isDialogue && Array.isArray(lesson.examples) && (
-                  <div className="space-y-2">
-                    {lesson.examples.map((ex, idx) => (
-                      <div key={idx} className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E2E8F0] text-xs space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#0F172A]">“{ex.en}”</span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => repeat(ex.en)}
-                              aria-label="Putar ulang contoh"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#4F46E5] text-[11px] text-[#4F46E5] cursor-pointer"
-                            >
-                              <RotateCw className="w-3 h-3" />
-                              <span>Ulangi</span>
-                            </button>
-                          </div>
+                return (
+                  <div key={lesson.id} className="space-y-4">
+                    {/* Examples for Basic/Grammar */}
+                    {!isDialogue && Array.isArray(lesson.examples) && (
+                      <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-3">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                          Contoh Penggunaan & Pelafalan
+                        </h4>
+                        <div className="space-y-2">
+                          {lesson.examples.map((ex, idx) => (
+                            <div key={idx} className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E2E8F0] text-xs space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-[#0F172A]">“{ex.en}”</span>
+                                <button
+                                  type="button"
+                                  onClick={() => repeat(ex.en)}
+                                  aria-label="Putar ulang contoh"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#4F46E5] text-[11px] text-[#4F46E5] cursor-pointer"
+                                >
+                                  <Volume2 className="w-3 h-3" />
+                                  <span>Dengarkan</span>
+                                </button>
+                              </div>
+                              <p className="text-[#475569]">{ex.id}</p>
+                            </div>
+                          ))}
                         </div>
-                        <p className="text-[#475569]">{ex.id}</p>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    )}
 
-                {/* Examples for Tenses object */}
-                {!isDialogue && lesson.examples?.affirmative && (
-                  <div className="space-y-2 text-xs">
-                    {[
-                      { label: '+', en: lesson.examples.affirmative, id: lesson.examples.affirmativeId },
-                      { label: '-', en: lesson.examples.negative, id: lesson.examples.negativeId },
-                      { label: '?', en: lesson.examples.interrogative, id: lesson.examples.interrogativeId },
-                    ].map((row) => (
-                      <div key={row.label} className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E2E8F0] space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#0F172A]">
-                            <strong className="font-mono text-[#4F46E5] mr-1.5">({row.label})</strong>
-                            “{row.en}”
+                    {/* Dialogue Player */}
+                    {isDialogue && (
+                      <div className="p-5 rounded-2xl bg-white border border-[#E2E8F0] space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#0F172A]">
+                            Dialog ({lesson.setting})
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => repeat(row.en)}
-                            aria-label={`Ulangi contoh ${row.label}`}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#E2E8F0] text-[11px] text-[#4F46E5] cursor-pointer shrink-0"
+                          <Button
+                            variant={isPlayingAll ? 'secondary' : 'primary'}
+                            size="sm"
+                            icon={isPlayingAll ? Square : Volume2}
+                            iconPosition="left"
+                            onClick={() => {
+                              if (isPlayingAll) stop();
+                              else speakSequence(lesson.dialogue.map((d) => d.en), seqKey);
+                            }}
                           >
-                            <RotateCw className="w-3 h-3" />
-                            <span>Ulangi</span>
-                          </button>
+                            {isPlayingAll ? 'Stop' : 'Putar Dialog'}
+                          </Button>
                         </div>
-                        <p className="text-[#475569]">{row.id}</p>
+
+                        <div className="space-y-2">
+                          {lesson.dialogue.map((line, idx) => {
+                            const isActiveLine = isPlayingAll && activeLineIndex === idx;
+                            return (
+                              <div
+                                key={idx}
+                                className={`p-3 rounded-xl border text-xs space-y-1 transition-all ${
+                                  isActiveLine
+                                    ? 'bg-[#4F46E5]/10 border-[#4F46E5]'
+                                    : 'bg-[#FAF9F5] border-[#E2E8F0]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-[#4F46E5]">{line.speaker}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => repeat(line.en)}
+                                    aria-label={`Ulangi baris ${line.speaker}`}
+                                    className="p-1 rounded-md text-[#475569] hover:text-[#4F46E5] cursor-pointer"
+                                  >
+                                    <Volume2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                                <p className="text-xs sm:text-sm font-medium text-[#0F172A]">{line.en}</p>
+                                <p className="text-[#64748B]">{line.id}</p>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
-                    ))}
+                    )}
                   </div>
-                )}
+                );
+              })}
 
-                {/* Two-Speaker Dialogue Player */}
-                {isDialogue && (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0F172A]">
-                        Dialog ({lesson.setting})
-                      </span>
-                      <Button
-                        variant={isPlayingAll ? 'secondary' : 'primary'}
-                        size="sm"
-                        icon={isPlayingAll ? Square : Volume2}
-                        iconPosition="left"
-                        onClick={() => {
-                          if (isPlayingAll) stop();
-                          else speakSequence(lesson.dialogue.map((d) => d.en), seqKey);
-                        }}
-                      >
-                        {isPlayingAll ? 'Stop Dialog' : 'Putar Semua Dialog'}
-                      </Button>
-                    </div>
+              {/* Linked Vocab Cards */}
+              {(linkedVocab.length > 0 || (step.inlineLexicon && step.inlineLexicon.length > 0)) && (
+                <div className="p-5 rounded-2xl bg-[#FAF9F5] border border-[#E2E8F0] space-y-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] inline-flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" />
+                    Kosakata Kunci Langkah Ini
+                  </span>
 
-                    {lesson.dialogue.map((line, idx) => {
-                      const isActiveLine = isPlayingAll && activeLineIndex === idx;
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {linkedVocab.map((v) => {
+                      const isMasteredV = state.masteredVocabulary.includes(v.id);
                       return (
-                        <div
-                          key={idx}
-                          className={`p-3 rounded-xl border text-xs space-y-1 transition-all ${
-                            isActiveLine
-                              ? 'bg-[#4F46E5]/8 border-[#4F46E5]'
-                              : 'bg-[#FAF9F5] border-[#E2E8F0]'
-                          }`}
-                        >
+                        <div key={v.id} className="p-3.5 rounded-xl bg-white border border-[#E2E8F0] text-xs space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[#4F46E5]">{line.speaker}</span>
-                            <button
-                              type="button"
-                              onClick={() => repeat(line.en)}
-                              aria-label={`Ulangi baris ${line.speaker}`}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#E2E8F0] text-[11px] text-[#475569] hover:text-[#4F46E5] cursor-pointer"
-                            >
-                              <RotateCw className="w-3 h-3" />
-                              <span>Ulangi</span>
-                            </button>
+                            <div>
+                              <strong className="text-sm text-[#0F172A] mr-1.5">{v.word}</strong>
+                              <span className="font-mono text-[#4F46E5]">{v.phonetic}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => repeat(v.word)}
+                                aria-label={`Ulangi ${v.word}`}
+                                className="p-1.5 rounded-lg bg-[#FAF9F5] border border-[#E2E8F0] text-[#4F46E5] cursor-pointer"
+                              >
+                                <Volume2 className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleMasteredVocab(v.id)}
+                                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer ${
+                                  isMasteredV
+                                    ? 'bg-[#10B981]/15 text-[#047857] border-[#10B981]/30'
+                                    : 'bg-[#FAF9F5] text-[#475569] border-[#E2E8F0]'
+                                }`}
+                              >
+                                {isMasteredV ? 'Dikuasai' : 'Tandai'}
+                              </button>
+                            </div>
                           </div>
-                          <p className="text-sm font-medium text-[#0F172A]">{line.en}</p>
-                          <p className="text-[#475569]">{line.id}</p>
+                          <p className="font-medium text-[#0F172A]">{v.meaningId}</p>
+                          <p className="text-[#64748B] italic">“{v.example}”</p>
                         </div>
                       );
                     })}
                   </div>
-                )}
+                </div>
+              )}
 
-                {/* Common Mistake Highlight */}
-                {lesson.commonMistakes?.[0] && (
-                  <div className="p-3.5 rounded-xl bg-[#F43F5E]/5 border border-[#F43F5E]/20 text-xs space-y-1">
-                    <span className="font-bold text-[#BE123C] inline-flex items-center gap-1">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      Hindari Kesalahan Ini:
-                    </span>
-                    <p className="text-[#475569]">
-                      ✕ {lesson.commonMistakes[0].wrong} →{' '}
-                      <strong className="text-[#047857]">✓ {lesson.commonMistakes[0].right}</strong>
-                    </p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+              {step.practicePrompt && (
+                <div className="p-4 rounded-2xl bg-[#10B981]/8 border border-[#10B981]/25 text-xs text-[#065F46]">
+                  <strong>Tantangan Praktik:</strong> {step.practicePrompt}
+                </div>
+              )}
 
-          {/* Integrated Vocabulary Cards (Tulisan · Bunyi IPA · Arti + Audio/Repeat) */}
-          {(linkedVocab.length > 0 || (step.inlineLexicon && step.inlineLexicon.length > 0)) && (
-            <div className="p-5 rounded-2xl bg-[#FAF9F5] border border-[#E2E8F0] space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0F172A] inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" />
-                  Kosakata Kunci Langkah Ini (Tulisan · Bunyi · Arti)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {linkedVocab.map((v) => {
-                  const isMasteredV = state.masteredVocabulary.includes(v.id);
-                  return (
-                    <div key={v.id} className="p-3.5 rounded-xl bg-white border border-[#E2E8F0] text-xs space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <strong className="text-sm text-[#0F172A] mr-1.5">{v.word}</strong>
-                          <span className="font-mono text-[#4F46E5]">{v.phonetic}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => repeat(v.word)}
-                            aria-label={`Ulangi ${v.word}`}
-                            className="p-1.5 rounded-lg bg-[#FAF9F5] border border-[#E2E8F0] text-[#4F46E5] cursor-pointer"
-                          >
-                            <RotateCw className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleMasteredVocab(v.id)}
-                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer ${
-                              isMasteredV
-                                ? 'bg-[#10B981]/12 text-[#047857] border-[#10B981]/30'
-                                : 'bg-[#FAF9F5] text-[#475569] border-[#E2E8F0]'
-                            }`}
-                          >
-                            {isMasteredV ? 'Dikuasai' : 'Tandai'}
-                          </button>
-                        </div>
-                      </div>
-                      <p className="font-medium text-[#0F172A]">{v.meaningId}</p>
-                      <p className="text-[#475569] italic">“{v.example}”</p>
-                    </div>
-                  );
-                })}
-
-                {(step.inlineLexicon || []).map((item, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl bg-white border border-[#E2E8F0] text-xs space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <strong className="text-sm text-[#0F172A] mr-1.5">{item.word}</strong>
-                        <span className="font-mono text-[#4F46E5]">{item.phonetic}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => repeat(item.word)}
-                        aria-label={`Ulangi ${item.word}`}
-                        className="p-1.5 rounded-lg bg-[#FAF9F5] border border-[#E2E8F0] text-[#4F46E5] cursor-pointer"
-                      >
-                        <RotateCw className="w-3 h-3" />
-                      </button>
-                    </div>
-                    <p className="font-medium text-[#0F172A]">{item.meaningId}</p>
-                    <p className="text-[#475569] italic">“{item.example}”</p>
-                  </div>
-                ))}
+              <div className="flex items-center justify-between pt-2">
+                <Button variant="outline" onClick={() => setUnitStage(1)}>
+                  Kembali ke Konsep
+                </Button>
+                <Button
+                  variant="primary"
+                  icon={ArrowRight}
+                  iconPosition="right"
+                  onClick={() => setUnitStage(3)}
+                >
+                  Lanjut ke Kuis Pemahaman
+                </Button>
               </div>
             </div>
           )}
 
-          {/* 1-Minute Real-Life Practice Prompt */}
-          {step.practicePrompt && (
-            <div className="p-4 rounded-2xl bg-[#10B981]/8 border border-[#10B981]/25 text-xs text-[#065F46]">
-              <strong>Tantangan Praktik 1 Menit:</strong> {step.practicePrompt}
-            </div>
-          )}
+          {/* STAGE 3: KUIS ARENA */}
+          {unitStage === 3 && (
+            <div className="space-y-4">
+              {(() => {
+                const primary = linkedLessons[0];
+                const quizPool = primary?.quiz || primary?.comprehensionQuiz || [];
+                const visiblePool = quizPool.slice(0, 5);
 
-          {/* Inline Comprehension Check from primary lesson */}
-          {(() => {
-            const primary = linkedLessons[0];
-            const quizPool = primary?.quiz || primary?.comprehensionQuiz || [];
-            if (!quizPool.length) return null;
-            const visiblePool = quizPool.slice(0, 5);
-            return (
-              <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
-                  Cek Pemahaman ({visiblePool.length} Soal)
-                  {visiblePool.length >= 5 && (
-                    <span className="ml-2 text-[#047857] font-normal normal-case">
-                      (Skor ≥ 80% otomatis meraih status Mastered)
-                    </span>
-                  )}
-                </h4>
-                {visiblePool.map((q, qIdx) => {
-                  const chosen = selectedAnswers[q.id];
-                  const isChecked = Boolean(checkedQuestions[q.id]);
-                  const isCorrect = chosen === q.correctOptionId;
+                if (!visiblePool.length) {
                   return (
-                    <div key={q.id} className="p-4 rounded-xl bg-[#FAF9F5] border border-[#E2E8F0] space-y-2.5 text-xs">
-                      <p className="font-semibold text-[#0F172A] text-sm">
-                        {qIdx + 1}. {q.prompt}
+                    <div className="p-6 rounded-2xl bg-[#FAF9F5] border border-[#E2E8F0] text-center space-y-3">
+                      <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />
+                      <h4 className="text-sm font-bold text-[#0F172A]">
+                        Materi Siap Diselesaikan
+                      </h4>
+                      <p className="text-xs text-[#64748B]">
+                        Unit ini fokus pada pemahaman konsep dan audio. Klik tombol di bawah untuk menyelesaikan langkah ini.
                       </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {q.options.map((opt) => {
-                          const isSel = chosen === opt.id;
-                          const isRight = opt.id === q.correctOptionId;
-                          let cls = 'bg-white border-[#E2E8F0] text-[#0F172A] hover:border-[#4F46E5]';
-                          if (!isChecked && isSel) cls = 'bg-[#4F46E5]/10 border-[#4F46E5] font-semibold';
-                          else if (isChecked) {
-                            if (isRight) cls = 'bg-[#10B981]/12 border-[#10B981] text-[#065F46] font-semibold';
-                            else if (isSel) cls = 'bg-[#F43F5E]/10 border-[#F43F5E] text-[#9F1239]';
-                          }
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              disabled={isChecked}
-                              onClick={() => handleSelectOption(q.id, opt.id)}
-                              className={`text-left px-3 py-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${cls}`}
-                            >
-                              <span>
-                                <strong className="font-mono uppercase mr-1">{opt.id}.</strong>
-                                {opt.text}
-                              </span>
-                              {isChecked && isRight && <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />}
-                              {isChecked && isSel && !isRight && <XCircle className="w-3.5 h-3.5 text-[#F43F5E]" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {!isChecked ? (
-                        <button
-                          type="button"
-                          disabled={!chosen}
-                          onClick={() => handleCheckUnitQuestion(q.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-medium disabled:opacity-40 cursor-pointer"
-                        >
-                          Periksa Jawaban
-                        </button>
-                      ) : (
-                        <p className={isCorrect ? 'text-[#047857]' : 'text-[#B45309]'}>
-                          <strong>{isCorrect ? 'Benar!' : 'Kurang tepat.'}</strong> {q.explanation}
-                        </p>
-                      )}
                     </div>
                   );
-                })}
-              </div>
-            );
-          })()}
+                }
+
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                        Kuis Pemahaman ({visiblePool.length} Soal)
+                      </h4>
+                      <span className="text-xs text-[#047857] font-semibold">
+                        Skor ≥ 80% meraih Mastered
+                      </span>
+                    </div>
+
+                    {visiblePool.map((q, qIdx) => {
+                      const chosen = selectedAnswers[q.id];
+                      const isChecked = Boolean(checkedQuestions[q.id]);
+                      const isCorrect = chosen === q.correctOptionId;
+
+                      return (
+                        <div key={q.id} className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E2E8F0] space-y-2.5 text-xs">
+                          <p className="font-semibold text-[#0F172A] text-sm">
+                            {qIdx + 1}. {q.prompt}
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {q.options.map((opt) => {
+                              const isSel = chosen === opt.id;
+                              const isRight = opt.id === q.correctOptionId;
+                              let cls = 'bg-white border-[#E2E8F0] text-[#0F172A] hover:border-[#4F46E5]';
+                              if (!isChecked && isSel) cls = 'bg-[#4F46E5]/10 border-[#4F46E5] font-semibold';
+                              else if (isChecked) {
+                                if (isRight) cls = 'bg-[#10B981]/15 border-[#10B981] text-[#065F46] font-semibold';
+                                else if (isSel) cls = 'bg-rose-50 border-rose-300 text-rose-900';
+                              }
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  disabled={isChecked}
+                                  onClick={() => handleSelectOption(q.id, opt.id)}
+                                  className={`text-left px-3 py-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${cls}`}
+                                >
+                                  <span>
+                                    <strong className="font-mono uppercase mr-1">{opt.id}.</strong>
+                                    {opt.text}
+                                  </span>
+                                  {isChecked && isRight && <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />}
+                                  {isChecked && isSel && !isRight && <XCircle className="w-3.5 h-3.5 text-rose-500" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {!isChecked ? (
+                            <button
+                              type="button"
+                              disabled={!chosen}
+                              onClick={() => handleCheckUnitQuestion(q.id)}
+                              className="px-3 py-1.5 rounded-lg bg-[#0F172A] text-white font-semibold disabled:opacity-40 cursor-pointer"
+                            >
+                              Periksa Jawaban
+                            </button>
+                          ) : (
+                            <p className={isCorrect ? 'text-[#047857]' : 'text-amber-800'}>
+                              <strong>{isCorrect ? 'Benar!' : 'Kurang tepat.'}</strong> {q.explanation}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </div>
       )}
 
@@ -594,8 +625,8 @@ export default function GuidedLessonModal({
                     let cls = 'bg-[#FAF9F5] border-[#E2E8F0] text-[#0F172A] hover:border-[#4F46E5]';
                     if (!isChecked && isSel) cls = 'bg-[#4F46E5]/10 border-[#4F46E5] font-semibold';
                     else if (isChecked) {
-                      if (isRight) cls = 'bg-[#10B981]/12 border-[#10B981] text-[#065F46] font-semibold';
-                      else if (isSel) cls = 'bg-[#F43F5E]/10 border-[#F43F5E] text-[#9F1239]';
+                      if (isRight) cls = 'bg-[#10B981]/15 border-[#10B981] text-[#065F46] font-semibold';
+                      else if (isSel) cls = 'bg-rose-50 border-rose-300 text-rose-900';
                     }
                     return (
                       <button
@@ -610,7 +641,7 @@ export default function GuidedLessonModal({
                           {opt.text}
                         </span>
                         {isChecked && isRight && <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />}
-                        {isChecked && isSel && !isRight && <XCircle className="w-3.5 h-3.5 text-[#F43F5E]" />}
+                        {isChecked && isSel && !isRight && <XCircle className="w-3.5 h-3.5 text-rose-500" />}
                       </button>
                     );
                   })}
@@ -641,7 +672,7 @@ export default function GuidedLessonModal({
               className={`p-5 rounded-2xl border space-y-3 ${
                 checkpointResult.passed
                   ? 'bg-[#10B981]/10 border-[#10B981]/35'
-                  : 'bg-[#F59E0B]/10 border-[#F59E0B]/35'
+                  : 'bg-amber-50 border-amber-300'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -657,7 +688,7 @@ export default function GuidedLessonModal({
               <p className="text-xs text-[#475569]">
                 {checkpointResult.passed
                   ? `Selamat! Anda lulus checkpoint fase ini (+${checkpointResult.xpEarned} XP).`
-                  : `Skor Anda ${checkpointResult.score}/${checkpointResult.total}. Anda disarankan mengulang materi fase ini agar pondasi lebih kuat, namun Anda tetap diperbolehkan melanjutkan.`}
+                  : `Skor Anda ${checkpointResult.score}/${checkpointResult.total}. Anda disarankan mengulang materi fase ini agar pondasi lebih kuat, namun sistem tidak mengunci pembelajaran dan Anda tetap diperbolehkan melanjutkan.`}
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {!checkpointResult.passed && (
@@ -702,7 +733,7 @@ export default function GuidedLessonModal({
           )}
           <div>
             <Button
-              to="/practice?mode=final-assessment"
+              to="/practice/final-assessment"
               variant="primary"
               icon={ArrowRight}
               onClick={onClose}
@@ -737,8 +768,8 @@ export default function GuidedLessonModal({
               {hasNext
                 ? isUnitCompleted
                   ? 'Lanjut ke Langkah Berikutnya'
-                  : 'Selesai & Lanjut'
-                : 'Tandai Selesai'}
+                  : 'Selesai (+15 XP) & Lanjut'
+                : 'Tandai Selesai (+15 XP)'}
             </Button>
           </div>
         )}

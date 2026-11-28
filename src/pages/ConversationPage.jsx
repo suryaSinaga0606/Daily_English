@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MessagesSquare, BookmarkCheck } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import SearchInput from '../components/common/SearchInput';
@@ -6,16 +7,15 @@ import FilterBar from '../components/common/FilterBar';
 import EmptyState from '../components/common/EmptyState';
 import AudioControlBar from '../components/common/AudioControlBar';
 import ConversationCard from '../components/cards/ConversationCard';
-import ConversationDetailModal from '../components/learning/ConversationDetailModal';
 import { CONVERSATION_SITUATIONS } from '../utils/constants';
 import { CONVERSATIONS_BANK } from '../data/conversations';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { useLearningStorage } from '../context/LearningStorageContext';
 
 export default function ConversationPage() {
+  const navigate = useNavigate();
   const [selectedSituation, setSelectedSituation] = useState('All Situations');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeScenario, setActiveScenario] = useState(null);
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
 
   const speech = useSpeechSynthesis();
@@ -42,6 +42,10 @@ export default function ConversationPage() {
     });
   }, [selectedSituation, searchQuery, showBookmarkedOnly, state.bookmarkedLessons]);
 
+  const handleSelectScenario = (scenario) => {
+    navigate(`/conversation/${scenario.id}`);
+  };
+
   return (
     <div>
       <PageHeader
@@ -49,7 +53,7 @@ export default function ConversationPage() {
         title="Situational"
         editorialAccent="Conversations"
         badge={`${CONVERSATIONS_BANK.length} Complete Dialogues`}
-        description="Latih percakapan alami dalam 20 situasi kehidupan nyata. Klik skenario mana saja untuk membuka pemutar dialog interaktif dengan penyorotan pembicara aktif, audio US/UK, terjemahan, catatan budaya, dan kuis pemahaman."
+        description="Latih percakapan alami dalam 20 situasi kehidupan nyata. Klik skenario mana saja untuk membuka pemutar dialog interaktif layar penuh dengan penyorotan pembicara aktif, audio US/UK, terjemahan, catatan budaya, dan kuis pemahaman."
         actions={
           <AudioControlBar
             accent={speech.accent}
@@ -79,11 +83,10 @@ export default function ConversationPage() {
           <button
             type="button"
             onClick={() => setShowBookmarkedOnly((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer self-start sm:self-end ${
-              showBookmarkedOnly
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer self-start sm:self-end ${showBookmarkedOnly
                 ? 'bg-[#4F46E5]/10 text-[#4F46E5] border-[#4F46E5]/30'
                 : 'bg-[#FAF9F5] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A]'
-            }`}
+              }`}
           >
             <BookmarkCheck className="w-3.5 h-3.5" />
             <span>Bookmarked Only</span>
@@ -125,20 +128,12 @@ export default function ConversationPage() {
               <ConversationCard
                 key={scenario.id}
                 scenario={scenario}
-                onSelect={(sc) => setActiveScenario(sc)}
+                onSelect={handleSelectScenario}
               />
             ))}
           </div>
         </>
       )}
-
-      {/* Detail Modal */}
-      <ConversationDetailModal
-        scenario={activeScenario}
-        isOpen={Boolean(activeScenario)}
-        onClose={() => setActiveScenario(null)}
-        speech={speech}
-      />
     </div>
   );
 }

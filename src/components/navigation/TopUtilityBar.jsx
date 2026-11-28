@@ -73,7 +73,7 @@ export default function TopUtilityBar({ onOpenMobileNav }) {
         </Link>
 
         <Link
-          to="/practice"
+          to="/practice/grammar-quiz"
           className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0F172A] text-[#FAF9F5] text-xs font-medium hover:bg-[#1E293B] transition-colors"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#10B981]" />
